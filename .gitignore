@@ -1,0 +1,25 @@
+# Build outputs
+/build/
+/.gradle/
+/logs/
+/native/build/
+/out/
+/config/
+/run/
+*.log
+*.tmp
+
+# Runtime binaries and reference JARs stay local; only opt-in bundles stage vendor DLLs.
+/native_runtime/
+/reference/
+/src/main/resources/META-INF/natives/
+*.dll
+*.lib
+*.jar
+*.exe
+*.pdb
+
+# IDE
+/.idea/
+/.vscode/
+*.iml

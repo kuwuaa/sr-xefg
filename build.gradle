@@ -1,0 +1,166 @@
+import java.security.MessageDigest
+
+plugins {
+    id 'java'
+    id 'net.minecraftforge.gradle' version '6.0.54'
+}
+
+group = 'local.srxefg'
+version = '0.1.0'
+
+base {
+    archivesName = 'sr-xefg-forge-1.20.1'
+}
+
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(17)
+}
+
+minecraft {
+    mappings channel: 'official', version: '1.20.1'
+}
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    minecraft 'net.minecraftforge:forge:1.20.1-47.4.0'
+    compileOnly files(
+            'reference/super_resolution-installed.jar',
+            'reference/bus-8.0.5.jar',
+            'reference/lwjgl-vulkan-3.3.4.jar'
+    )
+    testImplementation files(
+            'reference/super_resolution-installed.jar',
+            'reference/bus-8.0.5.jar',
+            'reference/lwjgl-vulkan-3.3.4.jar'
+    )
+    testImplementation 'org.ow2.asm:asm-tree:9.7.1'
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = 17
+}
+
+def stagedNativesDir = layout.buildDirectory.dir('generated/natives/META-INF/natives/win64')
+def bundleLocalRuntimes = providers.gradleProperty('bundleLocalRuntimes').map { it == 'true' }.orElse(false)
+def ownNativeName = 'sr_xefg_native.dll'
+def vendorNatives = ['f5low.dll', 'libxess_fg.dll']
+def nativeFiles = { bundleLocalRuntimes.get() ? [ownNativeName] + vendorNatives : [ownNativeName] }
+
+tasks.register('stageEmbeddedNatives') {
+    outputs.dir(stagedNativesDir)
+    outputs.upToDateWhen { false }
+    doLast {
+        def outDir = stagedNativesDir.get().asFile
+        outDir.mkdirs()
+        def manifestLines = []
+        def selected = nativeFiles()
+        // A local bundle may have been built immediately before this public one.
+        [ownNativeName, *vendorNatives].each { name ->
+            File src = file(name == ownNativeName ? "native/build/Release/${name}" : "native_runtime/${name}")
+            File dst = new File(outDir, name)
+            if (selected.contains(name) && src.isFile()) {
+                byte[] bytes = src.bytes
+                dst.bytes = bytes
+                String hash = MessageDigest.getInstance('SHA-256').digest(bytes).encodeHex().toString()
+                manifestLines.add("${hash}  ${name}")
+            } else if (dst.exists() && !dst.delete()) {
+                throw new GradleException("Could not remove stale embedded native: ${dst}")
+            }
+        }
+        new File(outDir, 'natives.sha256').setText(manifestLines.join('\n') + (manifestLines.isEmpty() ? '' : '\n'), 'UTF-8')
+    }
+}
+
+tasks.register('verifyNativesBundled') {
+    dependsOn 'stageEmbeddedNatives'
+    doLast {
+        def outDir = stagedNativesDir.get().asFile
+        (nativeFiles() + 'natives.sha256').each { name ->
+            File f = new File(outDir, name)
+            if (!f.isFile() || f.length() <= 0L) {
+                throw new GradleException("Missing required embedded native binary: ${f.absolutePath}")
+            }
+        }
+    }
+}
+
+sourceSets {
+    main {
+        resources {
+            srcDir(layout.buildDirectory.dir('generated/natives'))
+        }
+    }
+}
+
+tasks.named('processResources') {
+    dependsOn 'stageEmbeddedNatives'
+    if (!project.hasProperty('allowMissingNatives')) {
+        dependsOn 'verifyNativesBundled'
+    }
+}
+
+jar {
+    manifest {
+        attributes([
+                'MixinConfigs': 'sr_xefg.mixins.json'
+        ])
+    }
+    from(['LICENSE', 'LICENSE-EXCEPTION.md', 'THIRD_PARTY_NOTICES.md']) { into 'META-INF/licenses' }
+    from('native/third_party/vulkan/LICENSE-APACHE-2.0.txt') { into 'META-INF/licenses' }
+    finalizedBy 'reobfJar'
+}
+
+tasks.register('verifyPublicJar') {
+    dependsOn 'reobfJar'
+    onlyIf { !bundleLocalRuntimes.get() }
+    doLast {
+        def archive = tasks.named('jar').get().archiveFile.get().asFile
+        def ownEntry = "META-INF/natives/win64/${ownNativeName}"
+        new java.util.zip.ZipFile(archive).withCloseable { zip ->
+            def entries = Collections.list(zip.entries())
+            def own = entries.findAll { it.name == ownEntry && !it.directory }
+            if (own.size() != 1 || own[0].size <= 0) {
+                throw new GradleException("Public JAR must contain exactly one non-empty ${ownEntry}")
+            }
+            def unexpected = entries.findAll { entry ->
+                !entry.directory && entry.name != ownEntry &&
+                        (entry.name.toLowerCase(Locale.ROOT) ==~ /.*\.(dll|lib|exe|jar|zip|so(\.\d+)*|dylib|a|pdb|obj|o)/)
+            }
+            if (!unexpected.isEmpty()) {
+                throw new GradleException("Unexpected binaries in public JAR: ${unexpected*.name}")
+            }
+        }
+        logger.lifecycle("Public JAR PASS: ${ownEntry} present; no third-party binaries")
+    }
+}
+
+tasks.named('build') { dependsOn 'verifyPublicJar' }
+
+tasks.register('verifyCore', JavaExec) {
+    dependsOn testClasses
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'local.srxefg.SrXeFgCoreTests'
+}
+
+tasks.named('check') {
+    dependsOn 'verifyCore'
+}
+
+tasks.register('auditRuntime', JavaExec) {
+    dependsOn testClasses, reobfJar
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'local.srxefg.SrXeFgBytecodeAudit'
+    doFirst {
+        def depJars = [jar.archiveFile.get().asFile.absolutePath]
+        configurations.compileClasspath.files.each { f ->
+            if (f.isFile() && f.name.endsWith('.jar')) {
+                depJars.add(f.absolutePath)
+            }
+        }
+        args depJars
+    }
+}

@@ -1,0 +1,12 @@
+LIBRARY sr_xefg_native
+EXPORTS
+    sr_xefg_create
+    sr_xefg_build_status
+    sr_xefg_gpu_sm
+    sr_xefg_max_generated
+    sr_xefg_dispatch
+    sr_xefg_reset_history
+    sr_xefg_request_shutdown
+    sr_xefg_recover_pending_done
+    sr_xefg_last_error
+    sr_xefg_destroy

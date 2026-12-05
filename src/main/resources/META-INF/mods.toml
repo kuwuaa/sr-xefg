@@ -1,0 +1,32 @@
+modLoader="javafml"
+loaderVersion="[47,)"
+license="GPL-3.0-only"
+
+[[mods]]
+modId="sr_xefg"
+version="0.1.0"
+displayName="SR-XeFG (SuperResolution TensorCore XeFG)"
+description='''
+Standalone native TensorCore XeFG frame generation provider for SuperResolution (1.20.1 Forge), without OptiScaler.
+'''
+
+[[dependencies.sr_xefg]]
+modId="forge"
+mandatory=true
+versionRange="[47,)"
+ordering="NONE"
+side="CLIENT"
+
+[[dependencies.sr_xefg]]
+modId="minecraft"
+mandatory=true
+versionRange="[1.20.1,1.21)"
+ordering="NONE"
+side="CLIENT"
+
+[[dependencies.sr_xefg]]
+modId="super_resolution"
+mandatory=true
+versionRange="[0.9,)"
+ordering="BEFORE"
+side="CLIENT"
