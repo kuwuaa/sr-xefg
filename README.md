@@ -148,6 +148,7 @@ gradle build verifyCore auditRuntime verifyPublicJar
 
 ## 开源协议与致谢
 
+- 本模组构建由 **氖基米** 和 **6.2sol** 完成。
 - 本项目自有代码采用 **[GPL-3.0-only](LICENSE)** 协议，并附带与上游一致的 **[Section 7 厂商库链接例外](LICENSE-EXCEPTION.md)**（允许与 Intel XeSS / NVIDIA / AMD 及系统图形运行库链接组合；该例外**不授予**任何第三方厂商库的再分发权限）。
 - 衷心感谢 [janblade/f5low-fg](https://github.com/janblade/f5low-fg)、[IReallyWantToSleep/superresolution](https://github.com/IReallyWantToSleep/superresolution)、Khronos Vulkan-Headers 以及 Minecraft Forge / LWJGL / Sponge Mixin 等开源社区项目。完整版权与来源清单请参阅 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
 
@@ -252,5 +253,6 @@ Or run `./build-local.ps1` (supports `-Offline`, `-JavaHome`, and `-Gradle`).
 
 ## License & Acknowledgments
 
+- Mod build completed by **氖基米** and **6.2sol**.
 - Project code is licensed under **[GPL-3.0-only](LICENSE)** with the **[Section 7 vendor-library linking exception](LICENSE-EXCEPTION.md)** (which permits combining with Intel XeSS, NVIDIA, AMD, and OS graphics runtime libraries, without granting redistribution rights for those vendor binaries).
 - Thanks to [janblade/f5low-fg](https://github.com/janblade/f5low-fg), [IReallyWantToSleep/superresolution](https://github.com/IReallyWantToSleep/superresolution), Khronos Vulkan-Headers, Minecraft Forge, LWJGL, NeoForged Bus, and Sponge Mixin. Full attribution is listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
